@@ -77,6 +77,16 @@ class CrawlerManagerTest {
     }
 
     @Test
+    void skipsPagesThatAreTooLarge() throws Exception {
+        PageFetcher fetcher = url -> new FetchResult.TooLarge(10 * 1024 * 1024);
+
+        List<PageResult> results = new CrawlerManager(config(NO_PAGE_LIMIT, 0), fetcher).crawl(result -> { });
+
+        assertEquals(Status.SKIPPED, results.get(0).status());
+        assertEquals("larger than 10 MB, not read", results.get(0).detail());
+    }
+
+    @Test
     void stopsAtTheDepthLimit() throws Exception {
         site.page("/start", "/one").page("/one", "/two").page("/two", "/three").page("/three");
 

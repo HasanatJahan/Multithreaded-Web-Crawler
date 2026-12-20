@@ -131,6 +131,6 @@ server on a local port.
   sentences, such as link lists, get none.
 - Results are shown, not stored, and an interrupted crawl cannot be resumed.
 - Links created by JavaScript are not found, because pages are not rendered.
-- Page size is limited only by the 15 s timeout.
+- Pages larger than 10 MB are skipped.
 - With several threads, pages finish in a varying order. Which pages fit within `--max-pages` can
   therefore differ between runs, and a page may be recorded at a greater depth than its shortest path.

@@ -16,6 +16,10 @@ public sealed interface FetchResult {
     record NotHtml(String contentType) implements FetchResult {
     }
 
+    /** An HTML page larger than the fetcher reads. */
+    record TooLarge(int limitBytes) implements FetchResult {
+    }
+
     record HttpError(int statusCode) implements FetchResult {
     }
 }
