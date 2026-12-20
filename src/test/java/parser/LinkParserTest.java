@@ -55,6 +55,6 @@ class LinkParserTest {
 
     private static void assertLinks(String html, String... expected) {
         assertEquals(List.of(expected),
-                LinkParser.extractLinks(html, PAGE_URL).stream().map(URI::toString).toList());
+                PageParser.parse(html, PAGE_URL).links().stream().map(URI::toString).toList());
     }
 }

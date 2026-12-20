@@ -159,6 +159,34 @@ class CrawlerManagerTest {
         assertEquals(Set.copyOf(results), Set.copyOf(heard));
     }
 
+    @RepeatedTest(value = 20, failureThreshold = 1)
+    void reportsAPageBeforeThePagesFoundThroughIt() throws Exception {
+        PageFetcher fetcher = url -> new FetchResult.Html(
+                url.getPath().equals("/start") ? linksToLeaves(THREADS) : "");
+        ConcurrentLinkedQueue<PageResult> heard = new ConcurrentLinkedQueue<>();
+
+        new CrawlerManager(config(NO_PAGE_LIMIT, 1), fetcher).crawl(heard::add);
+
+        assertEquals("/start", heard.element().target().url().getPath());
+    }
+
+    @Test
+    void recordsWhatEachPageContains() throws Exception {
+        String sentence = "Tardigrades survive extreme heat, cold, pressure and radiation.";
+        String offSite = site.urlOnOtherHost("/elsewhere").toString();
+        site.content("/start", "text/html", "<title>Tardigrades</title><nav><p>Menu text is not counted.</p></nav>"
+                + "<p>" + sentence + "</p><a href='/start'>x</a><a href='/next'>x</a><a href='" + offSite + "'>x</a>");
+
+        List<PageResult> results = crawl(NO_PAGE_LIMIT, 0);
+
+        PageContent content = results.get(0).content();
+        assertEquals("Tardigrades", content.title());
+        assertEquals(List.of(sentence), content.keySentences());
+        assertEquals(8, content.wordCount());
+        assertEquals(Set.of(site.url("/start"), site.url("/next")), content.siteLinks());
+        assertEquals(1.0, content.fingerprint().similarity(content.fingerprint()));
+    }
+
     @Test
     void shutsDownAndReportsUnexpectedErrors() {
         IllegalStateException bug = new IllegalStateException("bug");

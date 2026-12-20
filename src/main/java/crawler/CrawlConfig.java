@@ -13,6 +13,8 @@ import java.time.Duration;
  * @param requestDelay minimum time between the starts of two requests
  */
 public record CrawlConfig(URI startUrl, int threads, int maxPages, int maxDepth, Duration requestDelay) {
+    public static final int DEFAULT_THREADS = 4;
+    public static final Duration DEFAULT_REQUEST_DELAY = Duration.ofMillis(200);
 
     public CrawlConfig {
         requireAtLeast(1, threads, "threads");

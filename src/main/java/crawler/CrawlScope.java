@@ -25,6 +25,10 @@ final class CrawlScope {
     }
 
     boolean includes(CrawlTarget target) {
-        return target.depth() <= maxDepth && target.url().getHost().equals(host);
+        return target.depth() <= maxDepth && isOnSite(target.url());
+    }
+
+    boolean isOnSite(URI url) {
+        return url.getHost().equals(host);
     }
 }
