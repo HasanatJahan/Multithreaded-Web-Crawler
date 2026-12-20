@@ -53,6 +53,15 @@ class TextParserTest {
     }
 
     @Test
+    void readsEachTextBlockOnceAndWithoutPageFurniture() {
+        String intro = "This introduction sits straight in the body and is long enough to count as text.";
+        String cell = "This table cell holds the main text of the old page and is long enough as well.";
+
+        assertSentences("<body>" + intro + "<table><tr><td><nav>Home About Contact</nav></td><td>" + cell
+                + "</td></tr></table></body>", intro, cell);
+    }
+
+    @Test
     void findsNothingInAnEmptyPage() {
         assertSentences("");
     }

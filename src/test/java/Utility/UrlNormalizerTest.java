@@ -27,6 +27,11 @@ class UrlNormalizerTest {
             "https://example.com/caf%C3%A9,      https://example.com/caf%C3%A9",
             "https://example.com/a b|c,          https://example.com/a%20b%7Cc",
             "https://example.com/a?x=1&y=%26,    https://example.com/a?x=1&y=%26",
+            "https://example.com/50%-off,        https://example.com/50%25-off",
+            "https://example.com/sale?off=100%,  https://example.com/sale?off=100%25",
+            "https://example.com/%zz,            https://example.com/%25zz",
+            "https://Bücher.de/straße,           https://xn--bcher-kva.de/stra%C3%9Fe",
+            "https://user@bücher.de:8443/,       https://xn--bcher-kva.de:8443/",
     })
     void reducesEquivalentUrlsToOneForm(String url, String expected) {
         assertEquals(Optional.of(URI.create(expected)), UrlNormalizer.normalize(url));
@@ -35,7 +40,7 @@ class UrlNormalizerTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "", "example.com", "/relative", "mailto:someone@example.com", "javascript:void(0)",
-            "ftp://example.com/file", "http://", "https://example.com:99999/", "https://example.com/%zz",
+            "ftp://example.com/file", "http://", "https://example.com:99999/",
     })
     void rejectsWhatCannotBeCrawled(String url) {
         assertEquals(Optional.empty(), UrlNormalizer.normalize(url));

@@ -11,6 +11,7 @@ import java.io.OutputStream;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
@@ -90,6 +91,36 @@ class HttpPageFetcherTest {
         });
 
         assertEquals(new FetchResult.NotHtml("application/pdf"), fetcher.fetch(site.url("/endless.pdf")));
+    }
+
+    @Test
+    void stopsReadingPagesLargerThanTheLimit() throws Exception {
+        site.handle("/endless.html", exchange -> {
+            exchange.getResponseHeaders().set("Content-Type", "text/html");
+            exchange.sendResponseHeaders(200, 0);
+            try (OutputStream body = exchange.getResponseBody()) {
+                while (true) {
+                    body.write("<p>more</p>".repeat(1000).getBytes());
+                }
+            }
+        });
+
+        assertEquals(new FetchResult.TooLarge(HttpPageFetcher.MAX_PAGE_BYTES), fetcher.fetch(site.url("/endless.html")));
+    }
+
+    @Test
+    void decodesTheDeclaredCharsetAndDefaultsToUtf8() throws Exception {
+        site.handle("/latin1", exchange -> {
+            byte[] body = "<p>café</p>".getBytes(StandardCharsets.ISO_8859_1);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=\"ISO-8859-1\"");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        site.content("/undeclared", "text/html", "<p>café</p>");
+
+        assertEquals(new FetchResult.Html("<p>café</p>"), fetcher.fetch(site.url("/latin1")));
+        assertEquals(new FetchResult.Html("<p>café</p>"), fetcher.fetch(site.url("/undeclared")));
     }
 
     @Test

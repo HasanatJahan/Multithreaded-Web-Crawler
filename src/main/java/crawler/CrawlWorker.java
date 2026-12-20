@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
  */
 final class CrawlWorker implements Callable<List<PageResult>> {
     private static final int KEY_SENTENCES_PER_PAGE = 3;
+    private static final int BYTES_PER_MEGABYTE = 1024 * 1024;
 
     private final SharedUrlChannel channel;
     private final CrawlScope scope;
@@ -83,6 +84,10 @@ final class CrawlWorker implements Callable<List<PageResult>> {
         }
         if (response instanceof FetchResult.NotHtml other) {
             return Visit.deadEnd(target, PageResult.Status.SKIPPED, other.contentType());
+        }
+        if (response instanceof FetchResult.TooLarge tooLarge) {
+            return Visit.deadEnd(target, PageResult.Status.SKIPPED,
+                    Message.DETAIL_TOO_LARGE.format(tooLarge.limitBytes() / BYTES_PER_MEGABYTE));
         }
         if (response instanceof FetchResult.HttpError error) {
             return Visit.deadEnd(target, PageResult.Status.FAILED, Message.DETAIL_HTTP_STATUS.format(error.statusCode()));

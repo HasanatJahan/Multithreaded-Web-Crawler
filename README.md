@@ -125,12 +125,14 @@ server on a local port.
 
 - **`robots.txt` is not read.** Only crawl sites you own or have permission to crawl.
 - Only links within the site are checked. Links to other sites are not visited.
-- Duplicate detection compares every pair of pages, which slows down the end of crawls of several
-  thousand pages.
+- The web interface audits at most 1,000 pages per crawl, because duplicate detection compares
+  every pair of pages. Larger sites would need a faster method, such as MinHash.
 - Key sentences are tuned for English prose. They can read choppily, and pages without full
   sentences, such as link lists, get none.
 - Results are shown, not stored, and an interrupted crawl cannot be resumed.
 - Links created by JavaScript are not found, because pages are not rendered.
-- Page size is limited only by the 15 s timeout.
+- Pages larger than 10 MB are skipped.
+- Hosts with an underscore, such as `my_site.example.com`, cannot be crawled: Java's HTTP client
+  does not accept them. Internationalized domain names such as `bücher.de` work.
 - With several threads, pages finish in a varying order. Which pages fit within `--max-pages` can
   therefore differ between runs, and a page may be recorded at a greater depth than its shortest path.

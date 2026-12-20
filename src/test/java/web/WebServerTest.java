@@ -37,7 +37,7 @@ class WebServerTest {
     private static final String CRAWL_EXAMPLE = """
             {"url": "https://example.com", "maxPages": 10, "maxDepth": 2}""";
     private static final String ENDLESS_CRAWL = """
-            {"url": "https://example.com", "maxPages": 1000000, "maxDepth": 1000000}""";
+            {"url": "https://example.com", "maxPages": 1000, "maxDepth": 1000}""";
 
     private final HttpClient client = HttpClient.newHttpClient();
     private WebServer server;
@@ -132,6 +132,7 @@ class WebServerTest {
             "{\"url\": \"https://example.com\", \"maxPages\": 1.5, \"maxDepth\": 2}",
             "{\"url\": \"https://example.com\", \"maxPages\": 0, \"maxDepth\": 2}",
             "{\"url\": \"file:///etc/passwd\", \"maxPages\": 10, \"maxDepth\": 2}",
+            "{\"url\": \"https://example.com\", \"maxPages\": 1001, \"maxDepth\": 2}",
     })
     void rejectsInvalidRequests(String body) throws Exception {
         startServer(url -> new FetchResult.Html(""));

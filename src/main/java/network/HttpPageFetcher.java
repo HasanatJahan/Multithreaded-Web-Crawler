@@ -9,10 +9,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.net.http.HttpResponse.BodySubscriber;
 import java.net.http.HttpResponse.ResponseInfo;
 import java.net.http.HttpTimeoutException;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.List;
@@ -24,6 +26,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Fetches pages over HTTP. Redirects are reported rather than followed, so that the crawler
@@ -36,6 +40,9 @@ public final class HttpPageFetcher implements PageFetcher {
     private static final int OK = 200;
     private static final Set<Integer> REDIRECT_STATUSES = Set.of(301, 302, 303, 307, 308);
     private static final Set<String> HTML_MEDIA_TYPES = Set.of("text/html", "application/xhtml+xml");
+    // Real pages rarely exceed 2 MB. The limit keeps a runaway response from exhausting memory.
+    static final int MAX_PAGE_BYTES = 10 * 1024 * 1024;
+    private static final Pattern CHARSET = Pattern.compile("(?i)charset\\s*=\\s*\"?([^\";\\s]+)");
 
     private final Duration timeout;
     private final HttpClient client;
@@ -59,7 +66,11 @@ public final class HttpPageFetcher implements PageFetcher {
                 .header("User-Agent", USER_AGENT)
                 .header("Accept", String.join(", ", HTML_MEDIA_TYPES))
                 .build();
-        return toFetchResult(url, send(request));
+        try {
+            return toFetchResult(url, send(request));
+        } catch (PageTooLargeException e) {
+            return new FetchResult.TooLarge(MAX_PAGE_BYTES);
+        }
     }
 
     private FetchResult toFetchResult(URI url, HttpResponse<String> response) {
@@ -100,8 +111,22 @@ public final class HttpPageFetcher implements PageFetcher {
     }
 
     private static BodySubscriber<String> readBodyIfHtml(ResponseInfo response) {
-        boolean isPage = response.statusCode() == OK && isHtml(contentType(response.headers()));
-        return isPage ? BodyHandlers.ofString().apply(response) : new AbortedBody();
+        String contentType = contentType(response.headers());
+        boolean isPage = response.statusCode() == OK && isHtml(contentType);
+        return isPage ? new LimitedBody(charsetOf(contentType)) : new AbortedBody();
+    }
+
+    /** Like BodyHandlers.ofString: the declared charset, or UTF-8 if none or an unknown one is declared. */
+    private static Charset charsetOf(String contentType) {
+        Matcher charset = CHARSET.matcher(contentType);
+        if (charset.find()) {
+            try {
+                return Charset.forName(charset.group(1));
+            } catch (IllegalArgumentException e) {
+                // Browsers also fall back on unknown names.
+            }
+        }
+        return StandardCharsets.UTF_8;
     }
 
     private static String contentType(HttpHeaders headers) {
@@ -111,6 +136,63 @@ public final class HttpPageFetcher implements PageFetcher {
     private static boolean isHtml(String contentType) {
         String mediaType = contentType.split(";", 2)[0].strip().toLowerCase(Locale.ROOT);
         return HTML_MEDIA_TYPES.contains(mediaType);
+    }
+
+    private static final class PageTooLargeException extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        PageTooLargeException() {
+            super("Page larger than " + MAX_PAGE_BYTES + " bytes");
+        }
+    }
+
+    /** Reads a body as text, but stops the transfer once it grows past {@link #MAX_PAGE_BYTES}. */
+    private static final class LimitedBody implements BodySubscriber<String> {
+        private final Charset charset;
+        private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        private final CompletableFuture<String> text = new CompletableFuture<>();
+        private Flow.Subscription subscription;
+
+        LimitedBody(Charset charset) {
+            this.charset = charset;
+        }
+
+        @Override
+        public CompletionStage<String> getBody() {
+            return text;
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+            this.subscription = subscription;
+            subscription.request(Long.MAX_VALUE);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> buffers) {
+            if (text.isDone()) {
+                return; // Buffers already on their way when the transfer was stopped.
+            }
+            for (ByteBuffer buffer : buffers) {
+                byte[] chunk = new byte[buffer.remaining()];
+                buffer.get(chunk);
+                bytes.write(chunk, 0, chunk.length);
+            }
+            if (bytes.size() > MAX_PAGE_BYTES) {
+                subscription.cancel();
+                text.completeExceptionally(new PageTooLargeException());
+            }
+        }
+
+        @Override
+        public void onError(Throwable throwable) {
+            text.completeExceptionally(throwable);
+        }
+
+        @Override
+        public void onComplete() {
+            text.complete(bytes.toString(charset));
+        }
     }
 
     /** Stops the transfer of a body nobody needs, e.g. a large PDF, instead of downloading it. */
