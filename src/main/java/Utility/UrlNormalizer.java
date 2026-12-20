@@ -1,9 +1,11 @@
 package Utility;
 
+import java.net.IDN;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -11,8 +13,12 @@ import java.util.regex.Pattern;
  * under two spellings. Anything that is not a crawlable http(s) URL yields an empty result.
  */
 public final class UrlNormalizer {
-    // Browsers accept these unescaped in links, but java.net.URI rejects them.
-    private static final Pattern UNESCAPED_CHARACTER = Pattern.compile("[ \"<>\\\\^`{|}]");
+    // Browsers accept these unescaped in links, but java.net.URI rejects them. A percent sign counts
+    // when it does not start an escape such as %20, as in "/50%-off".
+    private static final Pattern UNESCAPED_CHARACTER = Pattern.compile("[ \"<>\\\\^`{|}]|%(?![0-9A-Fa-f]{2})");
+    // Scheme, authority and the rest of an absolute URL.
+    private static final Pattern ABSOLUTE_URL = Pattern.compile("([a-zA-Z][a-zA-Z0-9+.-]*://)([^/?#]*)(.*)",
+            Pattern.DOTALL);
     private static final int MAX_PORT = 65_535;
 
     private UrlNormalizer() {
@@ -30,13 +36,39 @@ public final class UrlNormalizer {
     }
 
     private static Optional<URI> parse(String url) {
-        String escaped = UNESCAPED_CHARACTER.matcher(url.strip())
+        String escaped = UNESCAPED_CHARACTER.matcher(withAsciiHost(url.strip()))
                 .replaceAll(match -> String.format("%%%02X", (int) match.group().charAt(0)));
         try {
             return Optional.of(new URI(escaped));
         } catch (URISyntaxException e) {
             // Broken links are normal on the web, so they are a result here and not an error.
             return Optional.empty();
+        }
+    }
+
+    /**
+     * Converts a host such as "bücher.de" to its ASCII form "xn--bcher-kva.de". java.net.URI does not
+     * accept other hosts as hosts, and HttpClient cannot fetch a URI without one.
+     */
+    private static String withAsciiHost(String url) {
+        Matcher parts = ABSOLUTE_URL.matcher(url);
+        if (!parts.matches()) {
+            return url;
+        }
+        String authority = parts.group(2);
+        int hostStart = authority.lastIndexOf('@') + 1;
+        int portStart = authority.lastIndexOf(':');
+        int hostEnd = portStart >= hostStart ? portStart : authority.length();
+        String host = authority.substring(hostStart, hostEnd);
+        if (host.startsWith("[")) {
+            return url; // An IPv6 address.
+        }
+        try {
+            String asciiHost = IDN.toASCII(host, IDN.ALLOW_UNASSIGNED);
+            return parts.group(1) + authority.substring(0, hostStart) + asciiHost + authority.substring(hostEnd)
+                    + parts.group(3);
+        } catch (IllegalArgumentException e) {
+            return url; // Not a valid domain name, so canonicalize rejects it.
         }
     }
 

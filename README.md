@@ -132,5 +132,7 @@ server on a local port.
 - Results are shown, not stored, and an interrupted crawl cannot be resumed.
 - Links created by JavaScript are not found, because pages are not rendered.
 - Pages larger than 10 MB are skipped.
+- Hosts with an underscore, such as `my_site.example.com`, cannot be crawled: Java's HTTP client
+  does not accept them. Internationalized domain names such as `bücher.de` work.
 - With several threads, pages finish in a varying order. Which pages fit within `--max-pages` can
   therefore differ between runs, and a page may be recorded at a greater depth than its shortest path.
