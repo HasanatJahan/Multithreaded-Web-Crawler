@@ -7,6 +7,7 @@ repositories {
 }
 
 dependencies {
+    implementation("com.google.code.gson:gson:2.15.0")
     implementation("org.jsoup:jsoup:1.24.1")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))

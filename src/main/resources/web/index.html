@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Content audit</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Content audit</h1>
+    <p class="lede">Find broken links, thin pages and duplicate content on your site, and see what every
+      page says in its own words. No AI involved.</p>
+
+    <form id="crawl-form">
+      <label class="url-field">Site
+        <input name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false"
+               placeholder="https://example.com" required>
+      </label>
+      <label>Max pages
+        <input name="maxPages" type="number" min="1" value="50" required>
+      </label>
+      <label>Link depth
+        <input name="maxDepth" type="number" min="0" value="3" required>
+      </label>
+      <button id="start" type="submit">Start</button>
+      <button id="stop" type="button" class="secondary" hidden>Stop</button>
+    </form>
+
+    <p id="progress" role="status"></p>
+
+    <div id="report" hidden>
+      <ul id="totals" aria-label="Summary"></ul>
+
+      <section id="broken-links" class="issue">
+        <h2>Broken links</h2>
+        <p class="explanation">Pages on your site that could not be loaded, and the pages linking to them.</p>
+        <ul class="findings"></ul>
+      </section>
+
+      <section id="thin-pages" class="issue">
+        <h2>Thin pages</h2>
+        <p class="explanation"></p>
+        <ul class="findings"></ul>
+      </section>
+
+      <section id="duplicate-content" class="issue">
+        <h2>Duplicate content</h2>
+        <p class="explanation"></p>
+        <ul class="findings"></ul>
+      </section>
+
+      <section id="title-problems" class="issue">
+        <h2>Title problems</h2>
+        <p class="explanation">Pages without a title, and titles used by more than one page. Search
+          results and browser tabs show the title, so each page needs its own.</p>
+        <ul class="findings"></ul>
+      </section>
+    </div>
+
+    <section id="pages" hidden>
+      <div class="section-heading">
+        <h2>Pages</h2>
+        <button id="download" type="button" class="secondary" hidden>Download CSV</button>
+      </div>
+      <div id="page-list"></div>
+      <details id="others" hidden>
+        <summary></summary>
+        <ul></ul>
+      </details>
+    </section>
+  </main>
+
+  <template id="page-template">
+    <article>
+      <h3><a target="_blank" rel="noreferrer"></a></h3>
+      <p class="meta"></p>
+      <ul class="sentences"></ul>
+    </article>
+  </template>
+</body>
+</html>

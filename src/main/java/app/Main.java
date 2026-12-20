@@ -5,17 +5,19 @@ import crawler.CrawlerManager;
 import crawler.PageResult;
 import network.HttpPageFetcher;
 import network.ThrottledPageFetcher;
+import web.WebServer;
 
+import java.io.IOException;
 import java.util.List;
 
 public class Main {
-    private static final int EXIT_NOTHING_CRAWLED = 1;
+    private static final int EXIT_FAILURE = 1;
     private static final int EXIT_USAGE = 2;
 
     public static void main(String[] args) throws InterruptedException {
-        CrawlConfig config;
+        CommandLine.Command command;
         try {
-            config = CommandLine.parse(args);
+            command = CommandLine.parse(args);
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
             System.err.print(CommandLine.USAGE);
@@ -23,17 +25,36 @@ public class Main {
             return;
         }
 
-        CrawlerManager manager = new CrawlerManager(
-                config, new ThrottledPageFetcher(new HttpPageFetcher(), config.requestDelay()));
+        if (command instanceof CommandLine.Serve serve) {
+            serve(serve.port());
+        } else if (command instanceof CommandLine.Crawl crawl) {
+            crawl(crawl.config());
+        }
+    }
 
+    private static void serve(int port) {
+        try {
+            WebServer server = WebServer.start(port, Main::createCrawler);
+            System.out.println("Open " + server.url() + " in your browser. Press Ctrl+C to stop.");
+        } catch (IOException e) {
+            System.err.println("Cannot listen on port " + port + ": " + e.getMessage());
+            System.exit(EXIT_FAILURE);
+        }
+    }
+
+    private static void crawl(CrawlConfig config) throws InterruptedException {
         long startNanos = System.nanoTime();
-        List<PageResult> results = manager.crawl(Main::printResult);
+        List<PageResult> results = createCrawler(config).crawl(Main::printResult);
         double seconds = (System.nanoTime() - startNanos) / 1e9;
 
         printSummary(results, seconds);
         if (count(results, PageResult.Status.CRAWLED) == 0) {
-            System.exit(EXIT_NOTHING_CRAWLED);
+            System.exit(EXIT_FAILURE);
         }
+    }
+
+    private static CrawlerManager createCrawler(CrawlConfig config) {
+        return new CrawlerManager(config, new ThrottledPageFetcher(new HttpPageFetcher(), config.requestDelay()));
     }
 
     private static void printResult(PageResult result) {

@@ -16,14 +16,19 @@ class CommandLineTest {
 
     @Test
     void usesDefaultsForOmittedOptions() {
-        assertEquals(new CrawlConfig(URI.create("https://example.com/"), 4, 50, 2, Duration.ofMillis(200)),
-                parse("https://example.com"));
+        assertEquals(crawl(4, 50, 2, Duration.ofMillis(200)), parse("https://example.com"));
     }
 
     @Test
     void readsAllOptions() {
-        assertEquals(new CrawlConfig(URI.create("https://example.com/"), 8, 100, 0, Duration.ZERO),
+        assertEquals(crawl(8, 100, 0, Duration.ZERO),
                 parse("https://example.com --max-depth 0 --threads 8 --delay-ms 0 --max-pages 100"));
+    }
+
+    @Test
+    void startsTheWebInterfaceOnTheDefaultOrGivenPort() {
+        assertEquals(new CommandLine.Serve(8080), parse("serve"));
+        assertEquals(new CommandLine.Serve(9000), parse("serve --port 9000"));
     }
 
     @ParameterizedTest
@@ -37,6 +42,9 @@ class CommandLineTest {
             "https://example.com --max-pages 0,   max pages must be at least 1",
             "https://example.com --max-depth -1,  max depth must be at least 0",
             "https://example.com --delay-ms -1,   request delay must not be negative",
+            "serve --port 0,                      port must be between 1 and 65535",
+            "serve --port 70000,                  port must be between 1 and 65535",
+            "serve --threads 2,                   Unknown option: --threads",
     })
     void explainsInvalidArguments(String arguments, String expectedMessage) {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> parse(arguments));
@@ -44,7 +52,12 @@ class CommandLineTest {
         assertTrue(e.getMessage().startsWith(expectedMessage), e.getMessage());
     }
 
-    private static CrawlConfig parse(String arguments) {
+    private static CommandLine.Command crawl(int threads, int maxPages, int maxDepth, Duration delay) {
+        return new CommandLine.Crawl(
+                new CrawlConfig(URI.create("https://example.com/"), threads, maxPages, maxDepth, delay));
+    }
+
+    private static CommandLine.Command parse(String arguments) {
         return CommandLine.parse(arguments.isEmpty() ? new String[0] : arguments.split(" "));
     }
 }
