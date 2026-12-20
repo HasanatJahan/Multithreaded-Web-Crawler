@@ -19,6 +19,7 @@ public enum Message {
     CRAWL_SUMMARY,
     INVALID_URL,
     TOO_SMALL,
+    TOO_LARGE,
     SETTING_THREADS,
     SETTING_MAX_PAGES,
     SETTING_MAX_DEPTH,

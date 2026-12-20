@@ -2,6 +2,7 @@ package web;
 
 import Utility.Message;
 import Utility.UrlNormalizer;
+import audit.ContentAudit;
 import crawler.CrawlConfig;
 
 /**
@@ -13,6 +14,10 @@ record CrawlRequest(String url, Integer maxPages, Integer maxDepth) {
     CrawlConfig toConfig() {
         if (url == null || maxPages == null || maxDepth == null) {
             throw new IllegalArgumentException(Message.CRAWL_FIELDS_REQUIRED.format());
+        }
+        if (maxPages > ContentAudit.MAX_PAGES) {
+            throw new IllegalArgumentException(
+                    Message.TOO_LARGE.format(Message.SETTING_MAX_PAGES.format(), ContentAudit.MAX_PAGES, maxPages));
         }
         return new CrawlConfig(
                 UrlNormalizer.normalize(url)

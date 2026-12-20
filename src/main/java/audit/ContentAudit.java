@@ -19,6 +19,11 @@ public final class ContentAudit {
     // Common rule of thumb in content audits. Real articles rarely have less.
     static final int THIN_PAGE_WORDS = 200;
     static final int DUPLICATE_SIMILARITY_PERCENT = 80;
+    /**
+     * Duplicate detection compares every pair of pages: about 5 s for 1,000 pages on a busy laptop
+     * and over 30 s for 2,000. Larger sites need a faster method, such as MinHash.
+     */
+    public static final int MAX_PAGES = 1_000;
 
     private static final Comparator<URI> BY_URL = Comparator.comparing(URI::toString);
 
@@ -102,6 +107,8 @@ public final class ContentAudit {
     private static int root(int[] parent, int page) {
         int root = page;
         while (parent[root] != root) {
+            // Path halving keeps the trees flat, so that a large group does not become a long chain.
+            parent[root] = parent[parent[root]];
             root = parent[root];
         }
         return root;
