@@ -5,8 +5,11 @@ import org.jsoup.nodes.Element;
 
 import java.text.BreakIterator;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -32,33 +35,41 @@ final class TextParser {
     static List<String> extractSentences(Document document) {
         List<String> sentences = sentencesOf(document.select(PARAGRAPHS));
         // Some pages, often older ones, put their text straight into a div or a table cell.
-        return sentences.isEmpty() ? sentencesOf(textBlocks(document)) : sentences;
+        return sentences.isEmpty() ? sentencesOf(outermostTextBlocks(document)) : sentences;
     }
 
-    private static List<Element> textBlocks(Document document) {
-        return document.body().getAllElements().stream()
+    /**
+     * Elements with text of their own, but none inside another such element: its text already
+     * includes theirs, so reading both would count the inner text twice.
+     */
+    private static List<Element> outermostTextBlocks(Document document) {
+        Set<Element> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
+        document.body().getAllElements().stream()
                 .filter(element -> element.ownText().length() >= MIN_TEXT_BLOCK_LENGTH)
+                .forEach(blocks::add);
+        return blocks.stream()
+                .filter(block -> block.parents().stream().noneMatch(blocks::contains))
                 .toList();
     }
 
-    private static List<String> sentencesOf(List<Element> paragraphs) {
-        return paragraphs.stream()
-                .filter(paragraph -> paragraph.closest(PAGE_FURNITURE) == null)
-                .filter(paragraph -> !isMostlyLinks(paragraph))
-                .map(TextParser::textWithoutFootnotes)
-                .flatMap(text -> splitIntoSentences(text).stream())
+    private static List<String> sentencesOf(List<Element> blocks) {
+        return blocks.stream()
+                .filter(block -> block.closest(PAGE_FURNITURE) == null)
+                .map(TextParser::withoutFurnitureAndFootnotes)
+                .filter(block -> !isMostlyLinks(block))
+                .flatMap(block -> splitIntoSentences(block.text()).stream())
                 .filter(sentence -> !sentence.isEmpty())
                 .toList();
     }
 
-    private static boolean isMostlyLinks(Element paragraph) {
-        return paragraph.select("a").text().length() > paragraph.text().length() * MAX_LINK_SHARE;
+    private static Element withoutFurnitureAndFootnotes(Element block) {
+        Element copy = block.clone();
+        copy.select(PAGE_FURNITURE + ", " + FOOTNOTE_MARKERS).remove();
+        return copy;
     }
 
-    private static String textWithoutFootnotes(Element paragraph) {
-        Element copy = paragraph.clone();
-        copy.select(FOOTNOTE_MARKERS).remove();
-        return copy.text();
+    private static boolean isMostlyLinks(Element block) {
+        return block.select("a").text().length() > block.text().length() * MAX_LINK_SHARE;
     }
 
     private static List<String> splitIntoSentences(String text) {
