@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     application
 }
@@ -27,4 +29,6 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
+    // Last line of defence if a test hangs outside of a JUnit timeout.
+    timeout = Duration.ofMinutes(10)
 }
