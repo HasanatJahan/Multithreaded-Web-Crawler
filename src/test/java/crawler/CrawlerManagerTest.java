@@ -201,6 +201,26 @@ class CrawlerManagerTest {
     }
 
     @Test
+    @Timeout(10)
+    void stopsAllWorkersAtTheFirstUnexpectedError() {
+        IllegalStateException bug = new IllegalStateException("bug");
+        // Each page links to the broken one and to a next page, so the crawl would never end on its own.
+        PageFetcher fetcher = url -> {
+            if (url.getPath().equals("/broken")) {
+                throw bug;
+            }
+            Thread.sleep(10);
+            int page = url.getPath().equals("/start") ? 0 : Integer.parseInt(url.getPath().substring(1));
+            return new FetchResult.Html("<a href='/broken'>x</a><a href='/" + (page + 1) + "'>x</a>");
+        };
+        CrawlerManager manager = new CrawlerManager(config(Integer.MAX_VALUE, Integer.MAX_VALUE), fetcher);
+
+        IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> manager.crawl(result -> { }));
+
+        assertEquals(bug, thrown.getCause());
+    }
+
+    @Test
     void stopsWhenInterrupted() throws Exception {
         CountDownLatch fetching = new CountDownLatch(1);
         CountDownLatch workerInterrupted = new CountDownLatch(1);

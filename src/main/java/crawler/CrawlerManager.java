@@ -5,12 +5,12 @@ import storage.CrawlTarget;
 import storage.SharedUrlChannel;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletionService;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
 /**
@@ -38,17 +38,22 @@ public final class CrawlerManager {
         CrawlWorker worker = new CrawlWorker(channel, scope, fetcher, onPageVisited);
 
         ExecutorService threadPool = Executors.newFixedThreadPool(config.threads());
+        CompletionService<List<PageResult>> workers = new ExecutorCompletionService<>(threadPool);
         try {
-            List<PageResult> results = new ArrayList<>();
             // CrawlWorker keeps its state local to call(), so all threads can share one instance.
-            for (Future<List<PageResult>> finished
-                    : threadPool.invokeAll(Collections.nCopies(config.threads(), worker))) {
-                results.addAll(finished.get());
+            for (int i = 0; i < config.threads(); i++) {
+                workers.submit(worker);
+            }
+            // Taking workers as they finish, not in order, notices a failure while the others still run.
+            List<PageResult> results = new ArrayList<>();
+            for (int i = 0; i < config.threads(); i++) {
+                results.addAll(workers.take().get());
             }
             return results;
         } catch (ExecutionException e) {
             throw new IllegalStateException("A crawl worker failed unexpectedly", e.getCause());
         } finally {
+            // Stops the other workers after a failure. No effect once all of them have finished.
             threadPool.shutdownNow();
         }
     }
