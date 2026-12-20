@@ -1,42 +1,16 @@
 package network;
 
-// Java imports
 import java.io.IOException;
-import java.net.URL;
-import java.util.Scanner;
+import java.net.URI;
 
-public class PageFetcher {
-    String pageURL;
+/**
+ * Fetches single pages. Implementations are shared by all crawl workers, so they must be
+ * thread-safe.
+ */
+public interface PageFetcher {
 
-    // constructor that takes in the URL
-    public PageFetcher(String pageURL) {
-        this.pageURL = pageURL;
-    }
-
-    public String getURLContents(){
-        try{
-            // instantiate the URL class
-            URL url = new URL(this.pageURL);
-            // retrieve contents of specific file
-            Scanner sc = new Scanner(url.openStream());
-            // instantiate the StringBuffer class to hold the result
-            StringBuffer sb = new StringBuffer();
-            // populate the string buffer
-            while(sc.hasNext()) {
-                sb.append(sc.next());
-            }
-            // Retrieving the string from the String buffer object
-            String result = sb.toString();
-//            System.out.println("Contents of the web page: " + result);
-            return result;
-        }
-        catch (Exception e) {
-            try {
-                throw new Exception("Unable to reach webpage");
-            } catch (Exception ex) {
-                throw new RuntimeException(ex);
-            }
-        }
-    }
-
+    /**
+     * @throws IOException if no response could be obtained, e.g. on a timeout or a refused connection
+     */
+    FetchResult fetch(URI url) throws IOException, InterruptedException;
 }

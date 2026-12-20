@@ -1,39 +1,33 @@
 package parser;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import Utility.UrlNormalizer;
+import org.jsoup.Jsoup;
+
+import java.net.URI;
+import java.util.LinkedHashSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * LinkParser class handles HTML parsing and link extraction
- *
+ * Extracts the links of an HTML page.
  */
-public class LinkParser {
+public final class LinkParser {
 
-    public LinkParser() {
-        return;
+    private LinkParser() {
     }
 
-    // Constants
-    final static String URL_REGEX = "(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]";
-
     /**
-     * Manages the visited URLs and any results that need to be saved
-     * @param string output of the web crawl from page fetcher
-     * @return list of URLs extracted from web crawl
+     * @param html    page content
+     * @param pageUrl URL the page was fetched from, used to resolve relative links
+     * @return distinct, normalized http(s) links in document order
      */
-    public static List<String> extractLinks(String pageFetchResult) {
-        List<String> webLinks = new ArrayList<>();
-
-        Pattern pattern = Pattern.compile(URL_REGEX);
-        Matcher matcher = pattern.matcher(pageFetchResult);
-
-        while(matcher.find()) {
-            webLinks.add(matcher.group());
-        }
-
-        // regular expression pattern for matching URLs
-        return webLinks;
+    public static Set<URI> extractLinks(String html, URI pageUrl) {
+        return Jsoup.parse(html, pageUrl.toString())
+                .select("a[href]")
+                .stream()
+                .map(link -> UrlNormalizer.normalize(link.absUrl("href")))
+                .flatMap(Optional::stream)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }
