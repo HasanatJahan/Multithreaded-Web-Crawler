@@ -14,12 +14,22 @@ const numberFormat = new Intl.NumberFormat();
 
 /** The current crawl: every visited URL and, once it has ended, the audit. */
 let audit = { pages: new Map(), report: null, siteName: "" };
+let isCrawling = false;
 
 // ---- Running a crawl ----
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const request = readForm();
+  if (isCrawling) {
+    return; // Enter in a field submits the form even while Start is hidden.
+  }
+  let request;
+  try {
+    request = readForm();
+  } catch (error) {
+    progress.textContent = error.message;
+    return;
+  }
   const connection = new AbortController();
   let crawlId = null;
   let isStopping = false;
@@ -70,11 +80,18 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+/** @throws {Error} with a message for the user if the site is not a web address */
 function readForm() {
   const fields = new FormData(form);
-  const url = fields.get("url").trim();
+  const input = fields.get("url").trim();
+  let url;
+  try {
+    url = new URL(/^[a-z]+:\/\//i.test(input) ? input : `https://${input}`);
+  } catch {
+    throw new Error(`“${input}” is not a web address.`);
+  }
   return {
-    url: /^[a-z]+:\/\//i.test(url) ? url : `https://${url}`,
+    url: url.href,
     maxPages: Number(fields.get("maxPages")),
     maxDepth: Number(fields.get("maxDepth")),
   };
@@ -273,6 +290,7 @@ function clearResults() {
 }
 
 function setRunning(isRunning) {
+  isCrawling = isRunning;
   startButton.hidden = isRunning;
   stopButton.hidden = !isRunning;
   stopButton.disabled = false;
