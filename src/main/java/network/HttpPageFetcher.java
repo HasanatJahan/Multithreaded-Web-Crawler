@@ -1,5 +1,6 @@
 package network;
 
+import Utility.Message;
 import Utility.UrlNormalizer;
 
 import java.io.IOException;
@@ -86,7 +87,7 @@ public final class HttpPageFetcher implements PageFetcher {
         try {
             return exchange.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
-            throw new HttpTimeoutException("no complete response within " + timeout.toMillis() + " ms");
+            throw new HttpTimeoutException(Message.DETAIL_TIMEOUT.format(timeout.toMillis()));
         } catch (ExecutionException e) {
             if (e.getCause() instanceof IOException ioException) {
                 throw ioException;

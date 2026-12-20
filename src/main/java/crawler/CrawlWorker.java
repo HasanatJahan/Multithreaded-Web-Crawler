@@ -1,5 +1,6 @@
 package crawler;
 
+import Utility.Message;
 import network.FetchResult;
 import network.PageFetcher;
 import parser.PageParser;
@@ -84,7 +85,7 @@ final class CrawlWorker implements Callable<List<PageResult>> {
             return Visit.deadEnd(target, PageResult.Status.SKIPPED, other.contentType());
         }
         if (response instanceof FetchResult.HttpError error) {
-            return Visit.deadEnd(target, PageResult.Status.FAILED, "HTTP " + error.statusCode());
+            return Visit.deadEnd(target, PageResult.Status.FAILED, Message.DETAIL_HTTP_STATUS.format(error.statusCode()));
         }
         throw new IllegalStateException("Unhandled fetch result: " + response);
     }
@@ -99,7 +100,7 @@ final class CrawlWorker implements Callable<List<PageResult>> {
                 page.links().stream().filter(scope::isOnSite).collect(Collectors.toUnmodifiableSet()),
                 TextFingerprint.of(words));
         return new Visit(
-                new PageResult(target, PageResult.Status.CRAWLED, page.links().size() + " links", content),
+                new PageResult(target, PageResult.Status.CRAWLED, Message.DETAIL_LINKS.format(page.links().size()), content),
                 page.links().stream().map(link -> new CrawlTarget(link, target.depth() + 1)).toList());
     }
 
@@ -109,7 +110,7 @@ final class CrawlWorker implements Callable<List<PageResult>> {
             scope.followStartRedirect(location);
         }
         return new Visit(
-                PageResult.withoutPage(target, PageResult.Status.REDIRECTED, "to " + location),
+                PageResult.withoutPage(target, PageResult.Status.REDIRECTED, Message.DETAIL_REDIRECT.format(location)),
                 List.of(new CrawlTarget(location, target.depth())));
     }
 

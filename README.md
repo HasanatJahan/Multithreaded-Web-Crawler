@@ -88,7 +88,10 @@ then the `ContentAudit` report. Closing the connection stops the crawl.
 | `parser`  | Link and text extraction with [jsoup](https://jsoup.org)           |
 | `summary` | Key sentences, word counts and text fingerprints                   |
 | `web`     | Local web server; the page itself is in `src/main/resources/web`   |
-| `Utility` | URL normalization and a concurrent set                             |
+| `Utility` | URL normalization, a concurrent set and user-facing `Message`s    |
+
+Text shown to users lives in `src/main/resources/messages.properties`, keyed by the constants of
+`Message`. The web page's own text is in `src/main/resources/web`.
 
 **Each URL once.** URLs are normalized first (host case, default port, fragment, dot segments,
 percent-encoding), then added to a concurrent set. Adding is atomic, so when two workers find the

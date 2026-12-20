@@ -1,5 +1,6 @@
 package web;
 
+import Utility.Message;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
@@ -26,7 +27,7 @@ final class StaticFileHandler implements HttpHandler {
     public void handle(HttpExchange exchange) throws IOException {
         StaticFile file = FILES_BY_PATH.get(exchange.getRequestURI().getPath());
         if (file == null) {
-            Exchanges.sendText(exchange, NOT_FOUND, "Not found");
+            Exchanges.sendText(exchange, NOT_FOUND, Message.NOT_FOUND.format());
             return;
         }
         // Text from crawled pages ends up in the page, so no foreign script may ever run there.

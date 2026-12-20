@@ -1,5 +1,6 @@
 package app;
 
+import Utility.Message;
 import Utility.UrlNormalizer;
 import crawler.CrawlConfig;
 
@@ -16,17 +17,8 @@ final class CommandLine {
     private static final int DEFAULT_MAX_PAGES = 50;
     private static final int DEFAULT_MAX_DEPTH = 2;
 
-    static final String USAGE = """
-            Usage: <start-url> [options]   crawl a site and print each URL
-              --threads N     concurrent workers (default %d)
-              --max-pages N   maximum URLs to request (default %d)
-              --max-depth N   maximum links to follow from the start URL (default %d)
-              --delay-ms N    minimum delay between requests in milliseconds (default %d)
-
-            Usage: serve [options]         start the web interface on this computer
-              --port N        port to listen on (default %d)
-            """.formatted(CrawlConfig.DEFAULT_THREADS, DEFAULT_MAX_PAGES, DEFAULT_MAX_DEPTH,
-            CrawlConfig.DEFAULT_REQUEST_DELAY.toMillis(), DEFAULT_PORT);
+    static final String USAGE = Message.USAGE.format(CrawlConfig.DEFAULT_THREADS, DEFAULT_MAX_PAGES,
+            DEFAULT_MAX_DEPTH, CrawlConfig.DEFAULT_REQUEST_DELAY.toMillis(), DEFAULT_PORT);
 
     sealed interface Command {
     }
@@ -43,7 +35,7 @@ final class CommandLine {
     /** @throws IllegalArgumentException with a message for the user if the arguments are invalid */
     static Command parse(String[] args) {
         if (args.length == 0) {
-            throw new IllegalArgumentException("Missing start URL");
+            throw new IllegalArgumentException(Message.MISSING_START_URL.format());
         }
         return args[0].equals(SERVE) ? parseServe(args) : parseCrawl(args);
     }
@@ -57,14 +49,14 @@ final class CommandLine {
             }
         }
         if (port < 1 || port > MAX_PORT) {
-            throw new IllegalArgumentException("port must be between 1 and " + MAX_PORT + ", but was " + port);
+            throw new IllegalArgumentException(Message.PORT_OUT_OF_RANGE.format(MAX_PORT, port));
         }
         return new Serve(port);
     }
 
     private static Crawl parseCrawl(String[] args) {
         URI startUrl = UrlNormalizer.normalize(args[0])
-                .orElseThrow(() -> new IllegalArgumentException("Not a valid http(s) URL: " + args[0]));
+                .orElseThrow(() -> new IllegalArgumentException(Message.INVALID_URL.format(args[0])));
 
         int threads = CrawlConfig.DEFAULT_THREADS;
         int maxPages = DEFAULT_MAX_PAGES;
@@ -83,19 +75,19 @@ final class CommandLine {
     }
 
     private static IllegalArgumentException unknownOption(String option) {
-        return new IllegalArgumentException("Unknown option: " + option);
+        return new IllegalArgumentException(Message.UNKNOWN_OPTION.format(option));
     }
 
     private static int intValue(String[] args, int optionIndex) {
         String option = args[optionIndex];
         if (optionIndex + 1 == args.length) {
-            throw new IllegalArgumentException("Missing value for " + option);
+            throw new IllegalArgumentException(Message.MISSING_VALUE.format(option));
         }
         String value = args[optionIndex + 1];
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not a whole number for " + option + ": " + value, e);
+            throw new IllegalArgumentException(Message.NOT_A_WHOLE_NUMBER.format(option, value), e);
         }
     }
 }

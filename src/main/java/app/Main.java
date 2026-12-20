@@ -1,5 +1,6 @@
 package app;
 
+import Utility.Message;
 import crawler.CrawlConfig;
 import crawler.CrawlerManager;
 import crawler.PageResult;
@@ -35,9 +36,9 @@ public class Main {
     private static void serve(int port) {
         try {
             WebServer server = WebServer.start(port, Main::createCrawler);
-            System.out.println("Open " + server.url() + " in your browser. Press Ctrl+C to stop.");
+            System.out.println(Message.SERVER_STARTED.format(server.url()));
         } catch (IOException e) {
-            System.err.println("Cannot listen on port " + port + ": " + e.getMessage());
+            System.err.println(Message.CANNOT_LISTEN.format(port, e.getMessage()));
             System.exit(EXIT_FAILURE);
         }
     }
@@ -63,7 +64,7 @@ public class Main {
     }
 
     private static void printSummary(List<PageResult> results, double seconds) {
-        System.out.printf("%nRequested %d URLs in %.1f s%n", results.size(), seconds);
+        System.out.printf("%n%s%n", Message.CRAWL_SUMMARY.format(results.size(), String.format("%.1f", seconds)));
         for (PageResult.Status status : PageResult.Status.values()) {
             System.out.printf("  %-10s %d%n", status, count(results, status));
         }

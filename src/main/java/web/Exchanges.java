@@ -1,5 +1,6 @@
 package web;
 
+import Utility.Message;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpExchange;
 
@@ -22,7 +23,7 @@ final class Exchanges {
         byte[] body = exchange.getRequestBody().readNBytes(MAX_REQUEST_BYTES);
         T value = GSON.fromJson(new String(body, StandardCharsets.UTF_8), type);
         if (value == null) {
-            throw new IllegalArgumentException("The request is empty");
+            throw new IllegalArgumentException(Message.EMPTY_REQUEST.format());
         }
         return value;
     }

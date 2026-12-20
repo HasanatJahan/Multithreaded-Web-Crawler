@@ -1,5 +1,6 @@
 package web;
 
+import Utility.Message;
 import audit.ContentAudit;
 import com.google.gson.JsonParseException;
 import com.sun.net.httpserver.HttpExchange;
@@ -55,14 +56,14 @@ final class CrawlHandler implements HttpHandler {
     public void handle(HttpExchange exchange) throws IOException {
         if (!exchange.getRequestMethod().equals("POST")) {
             exchange.getResponseHeaders().set("Allow", "POST");
-            Exchanges.sendText(exchange, METHOD_NOT_ALLOWED, "Use POST");
+            Exchanges.sendText(exchange, METHOD_NOT_ALLOWED, Message.USE_POST.format());
             return;
         }
         CrawlConfig config;
         try {
             config = Exchanges.readJson(exchange, CrawlRequest.class).toConfig();
         } catch (JsonParseException e) {
-            Exchanges.sendText(exchange, BAD_REQUEST, "The request is not valid JSON with whole numbers");
+            Exchanges.sendText(exchange, BAD_REQUEST, Message.INVALID_JSON.format());
             return;
         } catch (IllegalArgumentException e) {
             Exchanges.sendText(exchange, BAD_REQUEST, e.getMessage());

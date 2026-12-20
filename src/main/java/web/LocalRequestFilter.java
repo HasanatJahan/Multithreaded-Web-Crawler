@@ -1,5 +1,6 @@
 package web;
 
+import Utility.Message;
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpExchange;
 
@@ -21,7 +22,7 @@ final class LocalRequestFilter extends Filter {
         if (isLocal(host) && isSameOrigin(origin, host)) {
             chain.doFilter(exchange);
         } else {
-            Exchanges.sendText(exchange, FORBIDDEN, "Only requests from this computer's own page are allowed.");
+            Exchanges.sendText(exchange, FORBIDDEN, Message.FOREIGN_REQUEST.format());
         }
     }
 
