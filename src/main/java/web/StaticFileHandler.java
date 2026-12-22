@@ -21,6 +21,7 @@ final class StaticFileHandler implements HttpHandler {
     private static final Map<String, StaticFile> FILES_BY_PATH = Map.of(
             "/", new StaticFile("index.html", "text/html; charset=utf-8"),
             "/app.js", new StaticFile("app.js", "text/javascript; charset=utf-8"),
+            "/crawl-client.js", new StaticFile("crawl-client.js", "text/javascript; charset=utf-8"),
             "/style.css", new StaticFile("style.css", "text/css; charset=utf-8"));
 
     @Override
