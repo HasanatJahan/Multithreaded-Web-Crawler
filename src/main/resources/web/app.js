@@ -150,7 +150,7 @@ function showReport(report) {
     `Pages with fewer than ${report.thinPageWords} words of text, not counting menus and footers. ` +
     "Fine for contact or list pages; on articles and product pages it usually means missing content.";
   showFindings("#thin-pages", report.thinPages.map((thin) =>
-    createFinding(createPageLink(thin.url), ` ${countOf(thin.wordCount, "word")}`)));
+    createFinding(...createNamedPageLink(thin.url), ` ${countOf(thin.wordCount, "word")}`)));
 
   document.querySelector("#duplicate-content .explanation").textContent =
     `Pages whose text is at least ${report.duplicateSimilarityPercent}% the same. Merge them, or make ` +
@@ -212,11 +212,19 @@ function createFinding(...parts) {
   return item;
 }
 
-/** Lists pages by title, with their path, because pages in one list often share a title. */
 function createPageList(urls) {
   const list = createElement("ul");
-  list.append(...urls.map((url) => createFinding(createPageLink(url), createElement("span", ` ${pathOf(url)}`, "path"))));
+  list.append(...urls.map((url) => createFinding(...createNamedPageLink(url))));
   return list;
+}
+
+/**
+ * Links to the page by its title, followed by its path, because pages in one list often share a
+ * title. A page without a title is linked by its URL, which needs no path after it.
+ */
+function createNamedPageLink(url) {
+  const link = createPageLink(url);
+  return audit.pages.get(url)?.title ? [link, createElement("span", ` ${pathOf(url)}`, "path")] : [link];
 }
 
 function pathOf(url) {
