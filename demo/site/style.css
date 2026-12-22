@@ -1,0 +1,27 @@
+body {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  font: 1.0625rem/1.6 Georgia, serif;
+  color: #2b2118;
+  background: #fbf7f0;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-family: system-ui, sans-serif;
+  font-size: 0.9375rem;
+}
+
+a {
+  color: #8a4b12;
+}
+
+footer {
+  margin-top: 3rem;
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+  color: #6b5d4f;
+}

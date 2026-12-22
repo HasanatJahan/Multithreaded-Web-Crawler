@@ -48,7 +48,7 @@ class WebServerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"/, text/html", "/app.js, text/javascript", "/style.css, text/css"})
+    @CsvSource({"/, text/html", "/app.js, text/javascript", "/crawl-client.js, text/javascript", "/style.css, text/css"})
     void servesTheWebInterface(String path, String contentType) throws Exception {
         startServer(url -> new FetchResult.Html(""));
 

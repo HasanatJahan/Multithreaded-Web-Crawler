@@ -98,6 +98,11 @@ input {
   color: var(--text);
 }
 
+input:read-only {
+  background: none;
+  color: var(--muted);
+}
+
 button {
   padding: 0 1.4rem;
   background: var(--accent);
