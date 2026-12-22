@@ -15,6 +15,12 @@ Use it in the browser on your own computer, or on the command line to list a sit
 Starting from one URL, a pool of worker threads follows links within the same host until it runs
 out of pages or reaches a limit.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img src="docs/screenshot-light.png" width="700"
+       alt="The content audit of a small demo bakery site: one broken link, three thin pages, two pages with the same text and title, a page without a title, and the key sentences of the home page.">
+</picture>
+
 ## Requirements
 
 Java 17 or newer. The Gradle wrapper downloads everything else.
