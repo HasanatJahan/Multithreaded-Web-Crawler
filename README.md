@@ -11,6 +11,8 @@ A content audit for websites. It crawls a site and reports:
 - **What every page says**: its key sentences, word for word and without AI, and its word count
 
 Use it in the browser on your own computer, or on the command line to list a site's pages.
+**[Try the demo](https://hasanatjahan.github.io/Multithreaded-Web-Crawler/)**, which replays an
+audit of a made-up site in the browser.
 
 Starting from one URL, a pool of worker threads follows links within the same host until it runs
 out of pages or reaches a limit.
@@ -38,6 +40,22 @@ another port.
 
 The server only accepts requests from its own page on this computer. It has no login and crawls any
 URL it is given, including ones on your local network, so do not expose it to the internet as it is.
+
+## Demo
+
+The [demo](https://hasanatjahan.github.io/Multithreaded-Web-Crawler/) runs on GitHub Pages, which
+has no server. It replays an audit of `demo/site`, a made-up bakery site with one of each problem
+the audit finds, published along with it. In place of `crawl-client.js`, which talks to the server,
+the demo has `demo/crawl-client.js`, which replays the recording. Whenever `main` changes, the Demo
+workflow records the audit again with the new code and publishes the result. To build it yourself:
+
+```sh
+./gradlew installDist
+demo/build-pages.sh build/pages
+python3 -m http.server -d build/pages
+```
+
+Then open <http://localhost:8000>.
 
 ## Command line
 
