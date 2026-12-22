@@ -1,5 +1,7 @@
 # Multithreaded Web Crawler
 
+[![Build](https://github.com/HasanatJahan/Multithreaded-Web-Crawler/actions/workflows/build.yml/badge.svg)](https://github.com/HasanatJahan/Multithreaded-Web-Crawler/actions/workflows/build.yml)
+
 A content audit for websites. It crawls a site and reports:
 
 - **Broken links**, with every page that links to them
@@ -12,6 +14,12 @@ Use it in the browser on your own computer, or on the command line to list a sit
 
 Starting from one URL, a pool of worker threads follows links within the same host until it runs
 out of pages or reaches a limit.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img src="docs/screenshot-light.png" width="700"
+       alt="The content audit of a small demo bakery site: one broken link, three thin pages, two pages with the same text and title, a page without a title, and the key sentences of the home page.">
+</picture>
 
 ## Requirements
 
@@ -119,7 +127,8 @@ third one. Thin pages are left out, as pages with almost no text would all look 
 ```
 
 The tests need no internet access once the dependencies are downloaded. Crawls run against an HTTP
-server on a local port.
+server on a local port. GitHub Actions builds and tests every pull request and every push to `main`
+on Java 17.
 
 ## Limitations
 
